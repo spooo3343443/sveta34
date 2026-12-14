@@ -247,10 +247,14 @@ if (bookingForm) {
 
     showStatus("new", {});
     if (tg) {
-      try { tg.sendData(JSON.stringify(payload)); } catch (err) {}
-      if (bookingMsg) { bookingMsg.textContent = "Запись отправлена! Мы свяжемся с вами."; bookingMsg.style.color = "#2e7d32"; }
+      try { 
+        tg.sendData(JSON.stringify(payload)); 
+        if (bookingMsg) { bookingMsg.textContent = "sendData вызван, ждем ответа от бота..."; bookingMsg.style.color = "#2e7d32"; }
+      } catch (err) {
+        if (bookingMsg) { bookingMsg.textContent = "Ошибка sendData: " + err.message; bookingMsg.style.color = "#c2185b"; }
+      }
     } else {
-      if (bookingMsg) { bookingMsg.textContent = "Откройте мини-приложение через бота, чтобы отправить запись."; bookingMsg.style.color = "#c2185b"; }
+      if (bookingMsg) { bookingMsg.textContent = "tg is null — приложение не открыто как WebApp от бота"; bookingMsg.style.color = "#c2185b"; }
     }
     setTimeout(() => {
       if (btn) btn.disabled = false;
