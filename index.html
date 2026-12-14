@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#fdf2f6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>SVET NAILS</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css?v=9" />
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-name">SVET NAILS</div>
+        <div class="brand-sub">MANICURE STUDIO
+          <svg class="heart-icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Статус записи (приходит из ссылки бота) -->
+    <div id="statusBanner" class="status-banner" hidden></div>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-wrap">
+        <img
+          class="hero-img"
+          src="nails-swatches.jpg"
+          alt="Ногти"
+        />
+        <div class="hero-badge">top10</div>
+        <div class="salon-watermark">SVET NAILS</div>
+      </div>
+      <div class="hero-text">
+        <h1 class="hero-title">Красота начинается с деталей</h1>
+        <div class="hero-divider">
+          <svg class="heart-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <p class="hero-desc">
+          Добро пожаловать! Здесь ты можешь выбрать услугу и записаться на удобное время.
+        </p>
+        <button class="btn-primary" id="btnOpenBooking">Записаться <svg class="heart-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Menu grid -->
+    <nav class="menu">
+      <button class="menu-card" data-tab="price">
+        <span class="card-icon icon-price">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </span>
+        <div class="card-body">
+          <div class="card-title">Прайс-лист</div>
+          <div class="card-sub">Цены на услуги</div>
+        </div>
+      </button>
+      <button class="menu-card" data-tab="works">
+        <span class="card-icon icon-works">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </span>
+        <div class="card-body">
+          <div class="card-title">Мои работы</div>
+          <div class="card-sub">Портфолио</div>
+        </div>
+      </button>
+      <button class="menu-card" data-tab="booking">
+        <span class="card-icon icon-booking">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </span>
+        <div class="card-body">
+          <div class="card-title">Онлайн-запись</div>
+          <div class="card-sub">Выбор времени</div>
+        </div>
+      </button>
+      <button class="menu-card" data-tab="contacts">
+        <span class="card-icon icon-contacts">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+        </span>
+        <div class="card-body">
+          <div class="card-title">Контакты</div>
+          <div class="card-sub">Информация о мастере</div>
+        </div>
+      </button>
+      <button class="menu-card admin-card" data-tab="admin" hidden>
+        <span class="card-icon">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="9" cy="17" r="2" fill="var(--surface)"/></svg>
+        </span>
+        <div class="card-body">
+          <div class="card-title">Управление</div>
+          <div class="card-sub">Для администратора</div>
+        </div>
+      </button>
+    </nav>
+
+    <!-- Views -->
+    <main class="views">
+      <section class="view active" id="view-home"></section>
+
+      <section class="view" id="view-price">
+        <h2 class="section-title">Прайс-лист</h2>
+        <table class="price-table">
+          <thead>
+            <tr><th>Услуга</th><th>Цена</th><th>Категория</th></tr>
+          </thead>
+          <tbody id="priceBody"></tbody>
+        </table>
+      </section>
+
+      <section class="view" id="view-booking">
+        <h2 class="section-title">Онлайн-запись</h2>
+        <form id="bookingForm" class="form-card">
+          <div class="field">
+            <label>Имя <span class="req">*</span></label>
+            <input type="text" name="name" required placeholder="Иван Иванов" />
+          </div>
+          <div class="field">
+            <label>Telegram (username) <span class="req">*</span></label>
+            <input type="text" name="username" required placeholder="@username" />
+          </div>
+          <div class="field">
+            <label>Услуга <span class="req">*</span></label>
+            <select name="service" required id="serviceSelect"></select>
+          </div>
+          <div class="field row2">
+            <div>
+              <label>Дата <span class="req">*</span></label>
+              <input type="date" name="date" required id="dateInput" />
+            </div>
+            <div>
+              <label>Время <span class="req">*</span></label>
+              <select name="time" required id="timeSelect"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Комментарий</label>
+            <textarea name="comment" rows="2" placeholder="Пожелания..."></textarea>
+          </div>
+          <button type="submit" class="btn-primary">Записаться <svg class="heart-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
+        </form>
+        <div id="bookingMsg" class="msg"></div>
+      </section>
+
+      <section class="view" id="view-works">
+        <h2 class="section-title">Мои работы</h2>
+        <div id="worksGrid" class="works-grid"></div>
+      </section>
+
+      <section class="view" id="view-contacts">
+        <h2 class="section-title">Контакты</h2>
+        <div class="contact-card">
+          <div class="c-item">
+            <span class="label">Адрес</span>
+            <span class="value">Улица Подгаева 1, подъезд 6, третий этаж, кв 227</span>
+          </div>
+          <div class="c-item">
+            <span class="label">Связь</span>
+            <span class="value">@blond_gerl0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-admin">
+        <h2 class="section-title">Управление</h2>
+        <div class="admin-section">
+          <h3 class="admin-h3">Прайс</h3>
+          <div id="adminPriceList" class="admin-list"></div>
+          <div class="admin-form">
+            <input id="adminPriceName" type="text" placeholder="Название услуги" />
+            <input id="adminPricePrice" type="text" placeholder="Цена, например 350 ₽" />
+            <input id="adminPriceCategory" type="text" placeholder="Категория (необязательно)" />
+            <button type="button" class="btn-primary" id="adminPriceAdd">Добавить позицию</button>
+          </div>
+        </div>
+
+        <div class="admin-section">
+          <h3 class="admin-h3">Работы</h3>
+          <div id="adminWorksList" class="admin-list"></div>
+          <div class="admin-form">
+            <input id="adminWorkTitle" type="text" placeholder="Название работы" />
+            <input id="adminWorkImage" type="url" placeholder="https://ссылка-на-картинку" />
+            <input id="adminWorkFile" type="file" accept="image/*" />
+            <button type="button" class="btn-primary" id="adminWorkAdd">Добавить по ссылке</button>
+            <button type="button" class="btn-primary" id="adminWorkUpload">Загрузить фото</button>
+          </div>
+        </div>
+        <div id="adminMsg" class="msg"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js?v=9"></script>
+</body>
+</html>
