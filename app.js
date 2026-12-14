@@ -147,14 +147,14 @@ function renderServices(services) {
     .join("");
 }
 function renderPriceTable(services) {
-  const tbody = document.getElementById("priceBody");
+  const tbody = document.querySelector("#priceTable tbody");
   if (!tbody) return;
   tbody.innerHTML = services
     .map((s) => `<tr><td class="srv-name" data-label="Услуга"><span class="srv-icon">${ICONS[s.icon] || ICONS.classic}</span>${escapeHtml(s.name)}</td><td data-label="Цена">${escapeHtml(s.price)}</td><td data-label="Категория">${escapeHtml(s.duration)}</td></tr>`)
     .join("");
 }
 
-// ????? ?????????? ?????? (????? ??? ???????? file://)
+// Стартовые данные (на случай, если file://)
 allServices = DEFAULT_SERVICES;
 renderServices(DEFAULT_SERVICES);
 renderPriceTable(DEFAULT_SERVICES);
@@ -168,6 +168,7 @@ fetch("services.json?t=" + Date.now())
     renderAdminLists();
   })
   .catch(() => { allServices = DEFAULT_SERVICES; renderServices(DEFAULT_SERVICES); renderPriceTable(DEFAULT_SERVICES); renderAdminLists(); });
+
 // ---------- Портфолио ----------
 const worksGrid = document.getElementById("worksGrid");
 function renderWorks(works) {
@@ -192,7 +193,6 @@ const DEFAULT_WORKS = [
   { id: 5, title: "Красный маникюр", image: "works/5.jpg" },
 ];
 
-// ????? ?????????? ?????? (????? ??? ???????? file://)
 allWorks = DEFAULT_WORKS;
 renderWorks(DEFAULT_WORKS);
 
@@ -226,7 +226,7 @@ function renderTimeSlots() {
 }
 renderTimeSlots();
 
-// ---------- Отправка записи ----------
+// ---------- Отправка записи (С ДИАГНОСТИКОЙ) ----------
 if (bookingForm) {
   bookingForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -241,26 +241,31 @@ if (bookingForm) {
       comment: String(formData.get("comment") || "").trim(),
     };
     if (!payload.name || !payload.username) return;
+    
     const btn = bookingForm.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
     if (bookingMsg) { bookingMsg.textContent = "Отправляем..."; bookingMsg.style.color = "#c2185b"; }
 
     showStatus("new", {});
-    if (tg) {
+    
+    // ДИАГНОСТИКА: проверяем, открыто ли приложение через кнопку бота
+    if (tg && tg.initData) {
       try { 
         tg.sendData(JSON.stringify(payload)); 
-        if (bookingMsg) { bookingMsg.textContent = "sendData вызван, ждем ответа от бота..."; bookingMsg.style.color = "#2e7d32"; }
+        if (bookingMsg) { bookingMsg.textContent = "Запись отправлена! Мы свяжемся с вами."; bookingMsg.style.color = "#2e7d32"; }
       } catch (err) {
-        if (bookingMsg) { bookingMsg.textContent = "Ошибка sendData: " + err.message; bookingMsg.style.color = "#c2185b"; }
+        if (bookingMsg) { bookingMsg.textContent = "ОШИБКА ОТПРАВКИ: " + err.message; bookingMsg.style.color = "#c2185b"; }
       }
     } else {
-      if (bookingMsg) { bookingMsg.textContent = "tg is null — приложение не открыто как WebApp от бота"; bookingMsg.style.color = "#c2185b"; }
+      // Если initData пустой — значит открыто не через кнопку /start
+      if (bookingMsg) { bookingMsg.textContent = "ОШИБКА: Откройте мини-апп через кнопку в боте (initData пуст)."; bookingMsg.style.color = "#c2185b"; }
     }
+    
     setTimeout(() => {
       if (btn) btn.disabled = false;
       bookingForm.reset();
       if (dateInput) dateInput.value = localDate(today);
-    }, 1200);
+    }, 2000);
   });
 }
 
