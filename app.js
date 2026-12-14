@@ -147,7 +147,7 @@ function renderServices(services) {
     .join("");
 }
 function renderPriceTable(services) {
-  const tbody = document.querySelector("#priceTable tbody");
+  const tbody = document.getElementById("priceBody");
   if (!tbody) return;
   tbody.innerHTML = services
     .map((s) => `<tr><td class="srv-name" data-label="Услуга"><span class="srv-icon">${ICONS[s.icon] || ICONS.classic}</span>${escapeHtml(s.name)}</td><td data-label="Цена">${escapeHtml(s.price)}</td><td data-label="Категория">${escapeHtml(s.duration)}</td></tr>`)
