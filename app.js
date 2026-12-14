@@ -421,6 +421,75 @@ document.addEventListener("focusin", (e) => {
   }
 });
 
+// --- НОВАЯ ВКЛАДКА "ЗАПИСИ ДЛЯ АДМИНА" (Добавляем динамически) ---
+function renderAdminRecords() {
+  // Создаем кнопку меню
+  const menuCard = document.createElement('button');
+  menuCard.className = 'menu-card admin-card';
+  menuCard.setAttribute('data-tab', 'admin-records');
+  menuCard.innerHTML = `
+    <span class="card-icon">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M2 9l4 6h14l-4 6-8-6-8 6z"></path></svg>
+    </span>
+    <div class="card-body">
+      <div class="card-title">Записи</div>
+      <div class="card-sub">Все записи клиентов</div>
+    </div>
+  `;
+  
+  // Добавляем кнопку в меню админа (после кнопки "Управление")
+  const adminMenu = document.querySelector('.menu-card.admin-card');
+  if (adminMenu) {
+    adminMenu.insertAdjacentElement('afterend', menuCard);
+  }
+
+  // Создаем блок для отображения списка записей (добавляем в секцию view-admin)
+  const adminSection = document.getElementById('view-admin');
+  if (adminSection) {
+    const recordsBlock = document.createElement('div');
+    recordsBlock.className = 'admin-section';
+    recordsBlock.innerHTML = `
+      <h3 class="admin-h3">Все записи</h3>
+      <div id="adminRecordsList" class="admin-list"></div>
+    `;
+    // Вставляем после существующей админ-формы (перед #adminMsg)
+    const adminMsg = document.getElementById('adminMsg');
+    if (adminMsg && adminMsg.parentElement) {
+      adminMsg.parentElement.insertBefore(recordsBlock, adminMsg);
+    }
+  }
+
+  // Обработчик клика на кнопку "Записи"
+  menuCard.addEventListener('click', () => {
+    // Делаем запрос к бэкенду
+    fetch('/api/bookings')
+      .then(response => response.json())
+      .then(data => {
+        const listContainer = document.getElementById('adminRecordsList');
+        if (data.ok && data.bookings.length) {
+          // Рисуем таблицу записей
+          let html = '<table><tr><th>ID</th><th>Клиент</th><th>Услуга</th><th>Дата</th><th>Время</th><th>Статус</th></tr>';
+          data.bookings.forEach(b => {
+            html += `<tr><td>${b.id}</td><td>${b.username}</td><td>${b.service}</td><td>${b.date}</td><td>${b.time}</td><td>${b.status}</td></tr>`;
+          });
+          html += '</table>';
+          listContainer.innerHTML = html;
+        } else {
+          listContainer.innerHTML = 'Записей нет';
+        }
+      })
+      .catch(() => {
+        document.getElementById('adminRecordsList').innerHTML = 'Ошибка загрузки';
+      });
+  });
+}
+
+// Вызываем функцию при инициализации
+if (typeof renderAdminLists === 'function') {
+  renderAdminLists();
+}
+renderAdminRecords();
+// ---------------------------------------------------------
 // ---------- Инициализация ----------
 showTab("home");
 applyAdminUI();
