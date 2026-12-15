@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>SVET NAILS</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <div class="app">
@@ -103,6 +103,7 @@
         </div>
       </button>
       <button class="menu-card admin-card" data-tab="admin" hidden>
+        <span class="menu-badge" id="bookingBadge" hidden>0</span>
         <span class="card-icon">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="9" cy="17" r="2" fill="var(--surface)"/></svg>
         </span>
@@ -183,6 +184,11 @@
       <section class="view" id="view-admin">
         <h2 class="section-title">Управление</h2>
         <div class="admin-section">
+          <h3 class="admin-h3">Записи</h3>
+          <div id="adminRecordsList" class="admin-list"></div>
+        </div>
+
+        <div class="admin-section">
           <h3 class="admin-h3">Прайс</h3>
           <div id="adminPriceList" class="admin-list"></div>
           <div class="admin-form">
@@ -209,6 +215,6 @@
     </main>
   </div>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
