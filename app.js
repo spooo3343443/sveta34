@@ -247,28 +247,43 @@ if (bookingForm) {
     if (bookingMsg) { bookingMsg.textContent = "Отправляем..."; bookingMsg.style.color = "#c2185b"; }
 
     // Важно: sendData работает только когда мини-приложение открыто внутри Telegram
-    if (isTelegram) {
-      try {
-        tg.sendData(JSON.stringify(payload));
-        showStatus("new", {});
-        if (bookingMsg) { bookingMsg.textContent = "Запись отправлена! Мы свяжемся с вами."; bookingMsg.style.color = "#2e7d32"; }
-      } catch (err) {
-        if (bookingMsg) { bookingMsg.textContent = "Не удалось отправить запись. Попробуйте ещё раз через Telegram."; bookingMsg.style.color = "#c2185b"; }
-      }
-    } else {
-      if (bookingMsg) {
-        bookingMsg.textContent = "Чтобы запись ушла администратору, откройте мини-приложение через Telegram-бота (кнопка в боте). При открытии файла в браузере уведомление не отправляется.";
-        bookingMsg.style.color = "#c2185b";
-      }
-    }
-
-    setTimeout(() => {
+    const finishOk = () => {
+      showStatus("new", {});
+      if (bookingMsg) { bookingMsg.textContent = "\u0417\u0430\u043f\u0438\u0441\u044c \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0430! \u0416\u0434\u0451\u043c \u043e\u0442\u0432\u0435\u0442\u0430 \u043e\u0442 \u043c\u0430\u0441\u0442\u0435\u0440\u0430."; bookingMsg.style.color = "#2e7d32"; }
+      bookingForm.reset();
+      if (dateInput) dateInput.value = localDate(today);
       if (btn) btn.disabled = false;
-      if (isTelegram) {
-        bookingForm.reset();
-        if (dateInput) dateInput.value = localDate(today);
-      }
-    }, 1200);
+    };
+    const finishErr = (text) => {
+      if (bookingMsg) { bookingMsg.textContent = text; bookingMsg.style.color = "#c2185b"; }
+      if (btn) btn.disabled = false;
+    };
+
+    // 1) Main path: POST straight to the bot's own server (it serves this page)
+    fetch("api/booking", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res && res.ok) finishOk();
+        else finishErr("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c: " + ((res && res.error) || "\u043e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430"));
+      })
+      .catch(() => {
+        // 2) Fallback: tg.sendData inside Telegram (works when page is on GitHub Pages)
+        if (isTelegram) {
+          try {
+            tg.sendData(JSON.stringify(payload));
+            finishOk();
+          } catch (err) {
+            finishErr("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0435 \u0440\u0430\u0437 \u0447\u0435\u0440\u0435\u0437 Telegram.");
+          }
+        } else {
+          finishErr("\u0421\u0435\u0440\u0432\u0435\u0440 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d. \u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0431\u043e\u0442\u0430 \u0447\u0435\u0440\u0435\u0437 start.bat \u0438 \u043e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043c\u0438\u043d\u0438-\u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0438\u0437 Telegram.");
+        }
+      });
+
   });
 }
 
