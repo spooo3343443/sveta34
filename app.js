@@ -1,6 +1,7 @@
 /* ---------- Telegram Web App ---------- */
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 const isTelegram = !!(tg && ((tg.initData && String(tg.initData).length > 0) || (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)));
+const tgUserId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ? Number(tg.initDataUnsafe.user.id) : 0;
 if (tg) {
   try { tg.expand(); } catch (e) {}
   try { tg.ready(); } catch (e) {}
@@ -87,6 +88,8 @@ if (btnOpenBooking) {
 // ---------- Статус записи ----------
 function showStatus(status, data) {
   if (!statusBanner) return;
+  if (status === "confirmed") status = "accepted";
+  else if (status === "offered") status = "reschedule";
   const svc = (data && data.service) ? data.service : "услугу";
   const dt = (data && data.date) || "";
   const tm = (data && data.time) || "";
@@ -240,6 +243,7 @@ if (bookingForm) {
       date: String(formData.get("date") || ""),
       time: String(formData.get("time") || ""),
       comment: String(formData.get("comment") || "").trim(),
+      user_id: tgUserId,
     };
     if (!payload.name || !payload.username) return;
     const btn = bookingForm.querySelector('button[type="submit"]');
@@ -460,9 +464,11 @@ try {
 function bookingStatusInfo(status) {
   const map = {
     new: { text: "Новая", cls: "new" },
+    confirmed: { text: "Принята", cls: "ok" },
     accepted: { text: "Принята", cls: "ok" },
     rejected: { text: "Отклонена", cls: "no" },
-    reschedule: { text: "Перенос", cls: "wait" },
+    offered: { text: "Предложено время", cls: "wait" },
+    reschedule: { text: "Предложено время", cls: "wait" },
   };
   return map[status] || { text: status || "—", cls: "" };
 }
@@ -504,10 +510,19 @@ function renderBookingsList(bookings) {
     const who = escapeHtml(b.username || "—");
     const svc = escapeHtml(b.service || "—");
     const when = escapeHtml(((b.date || "") + " " + (b.time || "")).trim() || "—");
+    const id = Number(b.id) || 0;
+    const canDecide = (st.cls === "new" || st.cls === "wait");
+    const actions = canDecide
+      ? '<span class="rec-actions">' +
+        '<button class="rec-btn rec-btn-ok" data-booking="' + id + '" data-status="confirmed" title="Принять">✓</button>' +
+        '<button class="rec-btn rec-btn-no" data-booking="' + id + '" data-status="rejected" title="Отклонить">✕</button>' +
+        '</span>'
+      : '';
     return '<div class="admin-row rec-row">' +
-      '<span class="rec-main"><b>#' + (Number(b.id) || 0) + '</b> ' + who +
+      '<span class="rec-main"><b>#' + id + '</b> ' + who +
       '<br><span class="card-sub">' + svc + ' · ' + when + '</span></span>' +
       '<span class="rec-st rec-' + st.cls + '">' + escapeHtml(st.text) + '</span>' +
+      actions +
       '</div>';
   }).join("");
 }
@@ -568,3 +583,76 @@ if (isAdmin()) {
     });
   }
 }
+
+
+// ---------- Уведомления клиенту о статусе записи ----------
+const MY_BOOKINGS_KEY = "svet_my_booking_status";
+let myStatuses = {};
+try { myStatuses = JSON.parse(localStorage.getItem(MY_BOOKINGS_KEY) || "{}") || {}; } catch (e) { myStatuses = {}; }
+let myStatusFirstLoad = true;
+
+function saveMyStatuses() {
+  try { localStorage.setItem(MY_BOOKINGS_KEY, JSON.stringify(myStatuses)); } catch (e) {}
+}
+
+function applyMyBookingStatus(b) {
+  const id = String(b.id);
+  const prev = myStatuses[id];
+  if (prev === b.status) return false;
+  myStatuses[id] = b.status;
+  saveMyStatuses();
+  if (myStatusFirstLoad || !prev) return false;
+  showStatus(b.status, {
+    service: b.service || "",
+    date: b.date || "",
+    time: b.time || "",
+    offer: b.proposed_time || "",
+  });
+  bookingsToast("Статус записи #" + id + ": " + (bookingStatusInfo(b.status).text || b.status));
+  return true;
+}
+
+async function pollMyStatus() {
+  if (!tgUserId) return;
+  let data;
+  try {
+    const r = await fetch("api/my_bookings?user_id=" + tgUserId + "&t=" + Date.now(), { cache: "no-store" });
+    data = await r.json();
+  } catch (e) { return; }
+  if (!data || !data.ok || !Array.isArray(data.bookings)) return;
+  data.bookings.forEach(applyMyBookingStatus);
+  myStatusFirstLoad = false;
+}
+
+if (tgUserId) {
+  pollMyStatus();
+  setInterval(pollMyStatus, 15000);
+}
+
+
+// Принять / отклонить запись прямо из мини-аппа
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest ? e.target.closest(".rec-btn") : null;
+  if (!btn) return;
+  e.preventDefault();
+  const id = Number(btn.getAttribute("data-booking")) || 0;
+  const status = btn.getAttribute("data-status") || "";
+  if (!id || !status) return;
+  btn.disabled = true;
+  fetch("api/admin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "booking_status", id: id, status: status }),
+  })
+    .then((r) => r.json())
+    .then((res) => {
+      if (!res.ok) throw new Error(res.error || "ошибка");
+      adminMessage("Запись #" + id + ": " + bookingStatusInfo(status).text +
+        (res.client_notified ? ". Клиент уведомлён." : ". Клиент не уведомлён."), true);
+      pollBookings();
+    })
+    .catch((err) => {
+      adminMessage("Не удалось изменить статус: " + err.message, false);
+      btn.disabled = false;
+    });
+});
