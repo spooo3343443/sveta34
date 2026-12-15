@@ -1,10 +1,11 @@
 /* ---------- Telegram Web App ---------- */
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+const isTelegram = !!(tg && ((tg.initData && String(tg.initData).length > 0) || (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)));
 if (tg) {
-  tg.expand();
-  tg.ready();
-  try { tg.setHeaderColor(tg.themeParams.bg_color || "#fdf2f6"); } catch (e) {}
-  try { tg.setBackgroundColor(tg.themeParams.bg_color || "#fdf2f6"); } catch (e) {}
+  try { tg.expand(); } catch (e) {}
+  try { tg.ready(); } catch (e) {}
+  try { tg.setHeaderColor((tg.themeParams && tg.themeParams.bg_color) || "#fdf2f6"); } catch (e) {}
+  try { tg.setBackgroundColor((tg.themeParams && tg.themeParams.bg_color) || "#fdf2f6"); } catch (e) {}
 }
 
 // ---------- Элементы ----------
@@ -86,14 +87,14 @@ if (btnOpenBooking) {
 // ---------- Статус записи ----------
 function showStatus(status, data) {
   if (!statusBanner) return;
-  const svc = data.service ? data.service : "услугу";
-  const dt = data.date || "";
-  const tm = data.time || "";
+  const svc = (data && data.service) ? data.service : "услугу";
+  const dt = (data && data.date) || "";
+  const tm = (data && data.time) || "";
   let text = "";
   if (status === "accepted") text = `Вас ждут на ${svc} ${dt} в ${tm}.`;
   else if (status === "rejected") text = `Мастер отклонил запись на ${svc} ${dt} в ${tm}.`;
   else if (status === "reschedule") {
-    const offer = data.offer || "";
+    const offer = (data && data.offer) || "";
     text = offer ? `Мастер предлагает другое время: ${offer}.` : `Мастер предлагает другое время для записи на ${svc}.`;
   } else if (status === "new") text = "Запись отправлена. Ожидайте подтверждения мастера.";
   else { statusBanner.hidden = true; statusBanner.textContent = ""; return; }
@@ -147,14 +148,14 @@ function renderServices(services) {
     .join("");
 }
 function renderPriceTable(services) {
-  const tbody = document.querySelector("#priceTable tbody");
+  const tbody = document.querySelector("#priceTable tbody") || document.querySelector("#priceBody") || document.querySelector(".price-table tbody");
   if (!tbody) return;
   tbody.innerHTML = services
     .map((s) => `<tr><td class="srv-name" data-label="Услуга"><span class="srv-icon">${ICONS[s.icon] || ICONS.classic}</span>${escapeHtml(s.name)}</td><td data-label="Цена">${escapeHtml(s.price)}</td><td data-label="Категория">${escapeHtml(s.duration)}</td></tr>`)
     .join("");
 }
 
-// Стартовые данные (на случай, если file://)
+// Сразу показываем дефолт (важно при открытии file://)
 allServices = DEFAULT_SERVICES;
 renderServices(DEFAULT_SERVICES);
 renderPriceTable(DEFAULT_SERVICES);
@@ -168,7 +169,6 @@ fetch("services.json?t=" + Date.now())
     renderAdminLists();
   })
   .catch(() => { allServices = DEFAULT_SERVICES; renderServices(DEFAULT_SERVICES); renderPriceTable(DEFAULT_SERVICES); renderAdminLists(); });
-
 // ---------- Портфолио ----------
 const worksGrid = document.getElementById("worksGrid");
 function renderWorks(works) {
@@ -193,6 +193,7 @@ const DEFAULT_WORKS = [
   { id: 5, title: "Красный маникюр", image: "works/5.jpg" },
 ];
 
+// Сразу показываем дефолт (важно при открытии file://)
 allWorks = DEFAULT_WORKS;
 renderWorks(DEFAULT_WORKS);
 
@@ -226,7 +227,7 @@ function renderTimeSlots() {
 }
 renderTimeSlots();
 
-// ---------- Отправка записи (С ДИАГНОСТИКОЙ) ----------
+// ---------- Отправка записи ----------
 if (bookingForm) {
   bookingForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -241,31 +242,33 @@ if (bookingForm) {
       comment: String(formData.get("comment") || "").trim(),
     };
     if (!payload.name || !payload.username) return;
-    
     const btn = bookingForm.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
     if (bookingMsg) { bookingMsg.textContent = "Отправляем..."; bookingMsg.style.color = "#c2185b"; }
 
-    showStatus("new", {});
-    
-    // ДИАГНОСТИКА: проверяем, открыто ли приложение через кнопку бота
-    if (tg && tg.initData) {
-      try { 
-        tg.sendData(JSON.stringify(payload)); 
+    // Важно: sendData работает только когда мини-приложение открыто внутри Telegram
+    if (isTelegram) {
+      try {
+        tg.sendData(JSON.stringify(payload));
+        showStatus("new", {});
         if (bookingMsg) { bookingMsg.textContent = "Запись отправлена! Мы свяжемся с вами."; bookingMsg.style.color = "#2e7d32"; }
       } catch (err) {
-        if (bookingMsg) { bookingMsg.textContent = "ОШИБКА ОТПРАВКИ: " + err.message; bookingMsg.style.color = "#c2185b"; }
+        if (bookingMsg) { bookingMsg.textContent = "Не удалось отправить запись. Попробуйте ещё раз через Telegram."; bookingMsg.style.color = "#c2185b"; }
       }
     } else {
-      // Если initData пустой — значит открыто не через кнопку /start
-      if (bookingMsg) { bookingMsg.textContent = "ОШИБКА: Откройте мини-апп через кнопку в боте (initData пуст)."; bookingMsg.style.color = "#c2185b"; }
+      if (bookingMsg) {
+        bookingMsg.textContent = "Чтобы запись ушла администратору, откройте мини-приложение через Telegram-бота (кнопка в боте). При открытии файла в браузере уведомление не отправляется.";
+        bookingMsg.style.color = "#c2185b";
+      }
     }
-    
+
     setTimeout(() => {
       if (btn) btn.disabled = false;
-      bookingForm.reset();
-      if (dateInput) dateInput.value = localDate(today);
-    }, 2000);
+      if (isTelegram) {
+        bookingForm.reset();
+        if (dateInput) dateInput.value = localDate(today);
+      }
+    }, 1200);
   });
 }
 
@@ -307,25 +310,27 @@ async function apiPost(payload) {
 async function refreshData() {
   try {
     const s = await (await fetch("services.json?t=" + Date.now())).json();
-    allServices = s; renderServices(s); renderPriceTable(s);
+    allServices = (Array.isArray(s) && s.length) ? s : DEFAULT_SERVICES;
+    renderServices(allServices); renderPriceTable(allServices);
   } catch (e) {}
   try {
     const w = await (await fetch("works.json?t=" + Date.now())).json();
-    allWorks = w; renderWorks(w);
+    allWorks = (Array.isArray(w) && w.length) ? w : DEFAULT_WORKS;
+    renderWorks(allWorks);
   } catch (e) {}
   renderAdminLists();
 }
 
 async function sendAdminAction(payload, successText) {
   // В браузере (localhost) используем локальный API бота
-  if (!tg) {
+  if (!isTelegram) {
     try {
       const res = await apiPost(payload);
       if (!res.ok) return adminMessage("Ошибка: " + (res.error || "не удалось"), false);
       adminMessage(successText, true);
       await refreshData();
     } catch (e) {
-      adminMessage("Нет связи с сервером бота. Запустите bot.py.", false);
+      adminMessage("Нет связи с сервером бота. Запустите bot.py и откройте http://localhost:8000", false);
     }
     return;
   }
@@ -407,7 +412,7 @@ if (adminWorkUpload) {
           if (titleInput) titleInput.value = "";
           await refreshData();
         })
-        .catch(() => adminMessage("Не удалось загрузить фото. Откройте приложение через сервер бота (bot.py).", false));
+        .catch(() => adminMessage("Не удалось загрузить фото. Запустите bot.py и откройте http://localhost:8000.", false));
     };
     reader.readAsDataURL(file);
   });
@@ -421,75 +426,130 @@ document.addEventListener("focusin", (e) => {
   }
 });
 
-// --- НОВАЯ ВКЛАДКА "ЗАПИСИ ДЛЯ АДМИНА" (Добавляем динамически) ---
-function renderAdminRecords() {
-  // Создаем кнопку меню
-  const menuCard = document.createElement('button');
-  menuCard.className = 'menu-card admin-card';
-  menuCard.setAttribute('data-tab', 'admin-records');
-  menuCard.innerHTML = `
-    <span class="card-icon">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M2 9l4 6h14l-4 6-8-6-8 6z"></path></svg>
-    </span>
-    <div class="card-body">
-      <div class="card-title">Записи</div>
-      <div class="card-sub">Все записи клиентов</div>
-    </div>
-  `;
-  
-  // Добавляем кнопку в меню админа (после кнопки "Управление")
-  const adminMenu = document.querySelector('.menu-card.admin-card');
-  if (adminMenu) {
-    adminMenu.insertAdjacentElement('afterend', menuCard);
-  }
-
-  // Создаем блок для отображения списка записей (добавляем в секцию view-admin)
-  const adminSection = document.getElementById('view-admin');
-  if (adminSection) {
-    const recordsBlock = document.createElement('div');
-    recordsBlock.className = 'admin-section';
-    recordsBlock.innerHTML = `
-      <h3 class="admin-h3">Все записи</h3>
-      <div id="adminRecordsList" class="admin-list"></div>
-    `;
-    // Вставляем после существующей админ-формы (перед #adminMsg)
-    const adminMsg = document.getElementById('adminMsg');
-    if (adminMsg && adminMsg.parentElement) {
-      adminMsg.parentElement.insertBefore(recordsBlock, adminMsg);
-    }
-  }
-
-  // Обработчик клика на кнопку "Записи"
-  menuCard.addEventListener('click', () => {
-    // Делаем запрос к бэкенду
-    fetch('/api/bookings')
-      .then(response => response.json())
-      .then(data => {
-        const listContainer = document.getElementById('adminRecordsList');
-        if (data.ok && data.bookings.length) {
-          // Рисуем таблицу записей
-          let html = '<table><tr><th>ID</th><th>Клиент</th><th>Услуга</th><th>Дата</th><th>Время</th><th>Статус</th></tr>';
-          data.bookings.forEach(b => {
-            html += `<tr><td>${b.id}</td><td>${b.username}</td><td>${b.service}</td><td>${b.date}</td><td>${b.time}</td><td>${b.status}</td></tr>`;
-          });
-          html += '</table>';
-          listContainer.innerHTML = html;
-        } else {
-          listContainer.innerHTML = 'Записей нет';
-        }
-      })
-      .catch(() => {
-        document.getElementById('adminRecordsList').innerHTML = 'Ошибка загрузки';
-      });
-  });
-}
-
-// Вызываем функцию при инициализации
-if (typeof renderAdminLists === 'function') {
-  renderAdminLists();
-}
-renderAdminRecords();
-// ---------------------------------------------------------
 // ---------- Инициализация ----------
 showTab("home");
 applyAdminUI();
+
+
+// ---------- Уведомления о записях (для администратора) ----------
+const BOOKINGS_POLL_MS = 15000;
+let bookingsSeenMaxId = 0;
+let bookingsSeenInited = false;
+let bookingsLastMaxId = 0;
+let bookingsFirstLoad = true;
+try {
+  const stored = localStorage.getItem("svet_seen_booking");
+  if (stored !== null) { bookingsSeenMaxId = Number(stored) || 0; bookingsSeenInited = true; }
+} catch (e) {}
+
+function bookingStatusInfo(status) {
+  const map = {
+    new: { text: "Новая", cls: "new" },
+    accepted: { text: "Принята", cls: "ok" },
+    rejected: { text: "Отклонена", cls: "no" },
+    reschedule: { text: "Перенос", cls: "wait" },
+  };
+  return map[status] || { text: status || "—", cls: "" };
+}
+
+function setBookingBadge(n) {
+  const el = document.getElementById("bookingBadge");
+  if (!el) return;
+  if (n > 0) { el.hidden = false; el.textContent = n > 99 ? "99+" : String(n); }
+  else { el.hidden = true; el.textContent = "0"; }
+}
+
+function markBookingsSeen() {
+  bookingsSeenMaxId = bookingsLastMaxId;
+  bookingsSeenInited = true;
+  try { localStorage.setItem("svet_seen_booking", String(bookingsSeenMaxId)); } catch (e) {}
+  setBookingBadge(0);
+}
+
+function bookingsToast(text) {
+  const old = document.querySelector(".booking-toast");
+  if (old) old.remove();
+  const t = document.createElement("div");
+  t.className = "booking-toast";
+  t.textContent = text;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => t.classList.add("show"));
+  setTimeout(() => {
+    t.classList.remove("show");
+    setTimeout(() => { if (t.parentNode) t.remove(); }, 400);
+  }, 6000);
+}
+
+function renderBookingsList(bookings) {
+  const box = document.getElementById("adminRecordsList");
+  if (!box) return;
+  if (!bookings.length) { box.innerHTML = '<p class="card-sub">Записей пока нет.</p>'; return; }
+  box.innerHTML = bookings.map((b) => {
+    const st = bookingStatusInfo(b.status);
+    const who = escapeHtml(b.username || "—");
+    const svc = escapeHtml(b.service || "—");
+    const when = escapeHtml(((b.date || "") + " " + (b.time || "")).trim() || "—");
+    return '<div class="admin-row rec-row">' +
+      '<span class="rec-main"><b>#' + (Number(b.id) || 0) + '</b> ' + who +
+      '<br><span class="card-sub">' + svc + ' · ' + when + '</span></span>' +
+      '<span class="rec-st rec-' + st.cls + '">' + escapeHtml(st.text) + '</span>' +
+      '</div>';
+  }).join("");
+}
+
+async function pollBookings() {
+  if (!isAdmin()) return;
+  let data;
+  try {
+    const r = await fetch("api/bookings?t=" + Date.now(), { cache: "no-store" });
+    data = await r.json();
+  } catch (e) {
+    const box = document.getElementById("adminRecordsList");
+    if (box && !box.innerHTML.trim()) {
+      box.innerHTML = '<p class="card-sub">Сервер недоступен. Запустите bot.py и откройте http://localhost:8000</p>';
+    }
+    return;
+  }
+  if (!data || !data.ok || !Array.isArray(data.bookings)) return;
+
+  const bookings = data.bookings;
+  renderBookingsList(bookings);
+
+  let maxId = 0;
+  bookings.forEach((b) => { const id = Number(b.id) || 0; if (id > maxId) maxId = id; });
+
+  // первая загрузка без сохранённого счётчика — всё считаем уже просмотренным
+  if (!bookingsSeenInited) {
+    bookingsSeenMaxId = maxId;
+    bookingsSeenInited = true;
+    try { localStorage.setItem("svet_seen_booking", String(maxId)); } catch (e) {}
+  }
+
+  const unseen = bookings.filter((b) => (Number(b.id) || 0) > bookingsSeenMaxId).length;
+  setBookingBadge(unseen);
+
+  if (!bookingsFirstLoad && maxId > bookingsLastMaxId) {
+    const latest = bookings.find((b) => (Number(b.id) || 0) === maxId);
+    if (latest) {
+      bookingsToast("Новая запись: " + (latest.username || "") + " — " + (latest.service || "") +
+        ", " + (latest.date || "") + " " + (latest.time || ""));
+    }
+    const view = document.getElementById("view-admin");
+    if (view && view.classList.contains("active")) markBookingsSeen();
+  }
+
+  bookingsLastMaxId = maxId;
+  bookingsFirstLoad = false;
+}
+
+if (isAdmin()) {
+  pollBookings();
+  setInterval(pollBookings, BOOKINGS_POLL_MS);
+  const adminBtn = document.querySelector('.menu-card[data-tab="admin"]');
+  if (adminBtn) {
+    adminBtn.addEventListener("click", () => {
+      pollBookings();
+      setTimeout(markBookingsSeen, 600);
+    });
+  }
+}
